@@ -1,0 +1,128 @@
+name: Build, test and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mpv vlc-bin vlc-plugin-base libvlccore-dev ffmpeg
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Test and build
+        run: |
+          set -eu
+          for f in $(find . -name '*.sh'); do sh -n "$f"; done
+          sh scripts/test-rendering.sh
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          export CINEMA_GLOW_BUILD_DIR="$RUNNER_TEMP/binaries"
+          timeout 120 sh scripts/smoke-unix.sh /usr/include/vlc/plugins
+          file "$CINEMA_GLOW_BUILD_DIR"/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/binaries/*.so
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            cpu: x86_64
+            mingw: mingw64
+          - arch: x86
+            cpu: i686
+            mingw: mingw32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-${{ matrix.cpu }}-headers
+          update: true
+          location: C:\msys64
+      - name: Install targets and verify VLC headers
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.cpu }}-pc-windows-msvc ${{ matrix.cpu }}-pc-windows-gnu
+          if ($LASTEXITCODE) { throw 'Rust targets failed' }
+          $archive = Join-Path $env:RUNNER_TEMP 'vlc.tar.xz'
+          curl.exe -fSL --retry 3 https://download.videolan.org/pub/videolan/vlc/3.0.23/vlc-3.0.23.tar.xz -o $archive
+          if ($LASTEXITCODE -or (Get-FileHash $archive).Hash -ine 'e891cae6aa3ccda69bf94173d5105cbc55c7a7d9b1d21b9b21666e69eff3e7e0') { throw 'VLC source verification failed' }
+          tar -xf $archive -C $env:RUNNER_TEMP vlc-3.0.23/include
+          if ($LASTEXITCODE) { throw 'VLC extraction failed' }
+      - name: Test and build native plugins
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'binaries'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          rustc --edition=2021 --test tests/mpv_glow.rs -o "$out/mpv-tests.exe"
+          if ($LASTEXITCODE) { throw 'mpv test compilation failed' }
+          & "$out/mpv-tests.exe"
+          if ($LASTEXITCODE) { throw 'mpv tests failed' }
+          rustc --edition=2021 --test vlc/src/glow.rs -o "$out/vlc-tests.exe"
+          if ($LASTEXITCODE) { throw 'VLC test compilation failed' }
+          & "$out/vlc-tests.exe"
+          if ($LASTEXITCODE) { throw 'VLC tests failed' }
+          cargo build --release --manifest-path mpv/rust/Cargo.toml --target ${{ matrix.cpu }}-pc-windows-msvc
+          if ($LASTEXITCODE) { throw 'mpv build failed' }
+          Copy-Item "mpv/rust/target/${{ matrix.cpu }}-pc-windows-msvc/release/cinema_glow.dll" $out
+          $llvm = 'C:\Program Files\LLVM\bin'
+          ./vlc/Build.ps1 -Architecture ${{ matrix.arch }} -VlcHeaders "$env:RUNNER_TEMP/vlc-3.0.23/include" -MingwHeaders 'C:\msys64\${{ matrix.mingw }}\include' -LlvmBin $llvm -OutputDirectory $out
+          $mpv = & "$llvm/llvm-readobj.exe" --coff-exports "$out/cinema_glow.dll" | Out-String
+          if ($LASTEXITCODE -or $mpv -notmatch 'mpv_open_cplugin') { throw 'Missing mpv entry point' }
+          $vlc = & "$llvm/llvm-readobj.exe" --coff-exports "$out/libcinema_glow_plugin.dll" | Out-String
+          if ($LASTEXITCODE -or $vlc -notmatch 'vlc_entry') { throw 'Missing VLC entry point' }
+          Get-ChildItem installer/*.ps1 | ForEach-Object {
+            $tokens=$null; $errors=$null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: ${{ runner.temp }}/binaries/*.dll
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: binaries
+      - name: Check version and package
+        run: |
+          python3 -c 'import tomllib,os; assert "v"+tomllib.load(open("mpv/rust/Cargo.toml","rb"))["package"]["version"]==os.environ["GITHUB_REF_NAME"]'
+          python3 scripts/package.py --binaries binaries --output dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --generate-notes

@@ -1,0 +1,10 @@
+[package]
+name = "cinema-glow"
+version = "0.3.0"
+edition = "2021"
+description = "Ambient glow around video in mpv and VLC"
+license = "GPL-2.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]

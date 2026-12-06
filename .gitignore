@@ -1,0 +1,13 @@
+/dist/
+*.bundle
+**/build/
+**/target/
+*.dll
+*.dll.a
+*.so
+*.pdb
+*.o
+*.log
+
+__pycache__/
+/benchmarks/results/
