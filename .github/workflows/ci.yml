@@ -123,9 +123,9 @@ jobs:
           $llvm = 'C:\Program Files\LLVM\bin'
           $mingw = "C:\msys64\${{ matrix.mingw }}\include"
           if (-not (Test-Path (Join-Path $mingw 'stdlib.h'))) {
-            $found = Get-ChildItem "C:\msys64\${{ matrix.mingw }}" -Recurse -Filter 'stdlib.h' -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $found) { throw "mingw stdlib.h not found for ${{ matrix.mingw }}" }
-            $mingw = $found.DirectoryName
+            $found = Get-ChildItem 'C:\msys64' -Recurse -Filter 'stdlib.h' -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match [regex]::Escape('${{ matrix.mingw }}') } | Select-Object -First 1
+            if ($found) { $mingw = $found.DirectoryName }
           }
           Write-Host "Using mingw headers: $mingw"
           ./vlc/Build.ps1 -Architecture ${{ matrix.arch }} -VlcHeaders "$env:RUNNER_TEMP/vlc-3.0.23/include" -MingwHeaders $mingw -LlvmBin $llvm -OutputDirectory $out
