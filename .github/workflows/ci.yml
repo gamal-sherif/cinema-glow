@@ -62,20 +62,50 @@ jobs:
           install: mingw-w64-${{ matrix.cpu }}-headers
           update: true
           location: C:\msys64
-      - name: Install targets and verify VLC headers
+      - name: Install Rust targets
         shell: pwsh
+        timeout-minutes: 8
         run: |
           rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE) { throw 'Rust toolchain installation failed' }
           rustup default stable
+          if ($LASTEXITCODE) { throw 'Rust default toolchain failed' }
           rustup target add ${{ matrix.cpu }}-pc-windows-msvc ${{ matrix.cpu }}-pc-windows-gnu
           if ($LASTEXITCODE) { throw 'Rust targets failed' }
+          Write-Host 'Rust targets ready'
+
+      - name: Download and verify VLC source
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
           $archive = Join-Path $env:RUNNER_TEMP 'vlc.tar.xz'
-          curl.exe -fSL --retry 3 https://download.videolan.org/pub/videolan/vlc/3.0.23/vlc-3.0.23.tar.xz -o $archive
-          if ($LASTEXITCODE -or (Get-FileHash $archive).Hash -ine 'e891cae6aa3ccda69bf94173d5105cbc55c7a7d9b1d21b9b21666e69eff3e7e0') { throw 'VLC source verification failed' }
-          tar -xf $archive -C $env:RUNNER_TEMP vlc-3.0.23/include
-          if ($LASTEXITCODE) { throw 'VLC extraction failed' }
+          curl.exe -fSL --connect-timeout 15 --max-time 60 --retry 2 https://download.videolan.org/pub/videolan/vlc/3.0.23/vlc-3.0.23.tar.xz -o $archive
+          if ($LASTEXITCODE) { throw 'VLC download failed' }
+          Write-Host 'Verifying VLC archive SHA-256'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine 'e891cae6aa3ccda69bf94173d5105cbc55c7a7d9b1d21b9b21666e69eff3e7e0') { throw 'VLC source verification failed' }
+          Write-Host 'VLC archive verified'
+
+      - name: Extract VLC headers with 7-Zip
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'vlc.tar.xz'
+          $tar = Join-Path $env:RUNNER_TEMP 'vlc.tar'
+          $seven = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
+          if (-not $seven) { $seven = 'C:\Program Files\7-Zip\7z.exe' }
+          if (-not (Test-Path $seven)) { throw '7-Zip not found' }
+          Write-Host 'Decompressing XZ archive'
+          & $seven x $archive "-o$env:RUNNER_TEMP" -y -bsp0
+          if ($LASTEXITCODE -or -not (Test-Path $tar)) { throw 'VLC XZ decompression failed' }
+          Write-Host 'Extracting VLC include directory'
+          & $seven x $tar 'vlc-3.0.23/include/*' "-o$env:RUNNER_TEMP" -y -bsp0
+          if ($LASTEXITCODE -or -not (Test-Path "$env:RUNNER_TEMP/vlc-3.0.23/include/vlc_common.h")) { throw 'VLC header extraction failed' }
+          Remove-Item $tar
+          Write-Host 'VLC headers ready'
+
       - name: Test and build native plugins
         shell: pwsh
+        timeout-minutes: 15
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'binaries'
           New-Item -ItemType Directory -Path $out | Out-Null
