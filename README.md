@@ -6,9 +6,9 @@
 
 Cinema Glow extends the colors at the edge of a video into the empty space around it, like ambient bias lighting. It works as a native plugin for **mpv** and **VLC**.
 
-![Cinema Glow demo](assets/preview.gif)
+![Illustrative before-and-after animation](assets/preview.gif)
 
-*Demo recording showing Cinema Glow.*
+*Concept visualization using original synthetic scenery, not a recording of the native plugin.*
 
 ### Features
 
@@ -154,6 +154,12 @@ See [BUILDING.md](BUILDING.md) for Windows and Linux build instructions, GitHub 
 ## Development and validation
 
 See [BUILDING.md](BUILDING.md), [VERIFICATION.md](VERIFICATION.md), and the [1080p/4K benchmark procedure](benchmarks/README.md). Tagging a matching version starts CI and creates a **draft** GitHub release after builds/tests pass. Publish the draft only after real playback validation.
+
+## ☕ Support the Project
+
+Cinema Glow is free and open-source. If you enjoy using it and would like to support future development, new features, and improvements, consider buying me a coffee. Every contribution is appreciated! 💛
+
+[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/gamalsherii)
 
 ## License
 
