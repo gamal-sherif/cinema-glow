@@ -6,9 +6,11 @@
 
 Cinema Glow extends the colors at the edge of a video into the empty space around it, like ambient bias lighting. It works as a native plugin for **mpv** and **VLC**.
 
-![Illustrative before-and-after animation](assets/preview.gif)
+[**Download Cinema Glow**](../../releases/latest) · [Installation guide](#download-and-install)
 
-*Concept visualization using original synthetic scenery, not a recording of the native plugin.*
+![Native playback demo showing ambient glow above and below the video](assets/preview.gif)
+
+*Cinema Glow in action, recorded during playback with the native plugin.*
 
 ### Features
 
@@ -19,7 +21,7 @@ Cinema Glow extends the colors at the edge of a video into the empty space aroun
 
 ## Download and install
 
-Everything is on the [latest release page](../../releases/latest). Download the file for your player, extract it, and run the installer. No build tools are required. If a download link is not live yet, open the repository's **Releases** tab.
+Pick a package for your player and platform, then follow the matching steps below. The [latest release](../../releases/latest) includes prebuilt plugins for Windows and Linux. There is no macOS package.
 
 | Player | Platform | Download | Supported version |
 | --- | --- | --- | --- |
@@ -27,7 +29,7 @@ Everything is on the [latest release page](../../releases/latest). Download the 
 | VLC | Windows x86 and x64 | [cinema-glow-vlc-windows.zip](../../releases/latest/download/cinema-glow-vlc-windows.zip) | **VLC 3.0.23 exactly** |
 | mpv | Linux x86-64 | [cinema-glow-linux-x86_64.tar.gz](../../releases/latest/download/cinema-glow-linux-x86_64.tar.gz) | Recent mpv with C plugin support |
 | VLC | Linux x86-64 | [cinema-glow-linux-x86_64.tar.gz](../../releases/latest/download/cinema-glow-linux-x86_64.tar.gz) | Matching VLC 3.0.x |
-| mpv / VLC | Linux ARM64 | [cinema-glow-linux-aarch64.tar.gz](../../releases/latest/download/cinema-glow-linux-aarch64.tar.gz) | Release candidate; CI and real playback validation required |
+| mpv / VLC | Linux ARM64 | [cinema-glow-linux-aarch64.tar.gz](../../releases/latest/download/cinema-glow-linux-aarch64.tar.gz) | Built in CI; ARM64 desktop playback not verified |
 
 The Windows packages contain both 32-bit and 64-bit plugins. The installer reads the player executable and copies the matching plugin automatically, including when a 32-bit player runs on 64-bit Windows.
 
@@ -79,7 +81,7 @@ For VLC, start the player through the included launcher. It loads the plugin onl
 sh vlc/run-unix.sh "/path/to/video.mp4"
 ```
 
-The previous release was smoke-tested on Debian 13 x86-64. The new release must pass the CI matrix before its fresh archives are published. For ARM64, substitute `aarch64` for `x86_64` in the archive and folder names. Other distributions may need a native build; see [BUILDING.md](BUILDING.md).
+For ARM64, substitute `aarch64` for `x86_64` in the archive and folder names. Other distributions may need a native build; see [BUILDING.md](BUILDING.md).
 
 ## Verify your download
 
@@ -94,7 +96,7 @@ Get-FileHash .\cinema-glow-mpv-windows.zip -Algorithm SHA256
 Compare the output with the matching line in `SHA256SUMS.txt`. On Linux:
 
 ```sh
-sha256sum -c SHA256SUMS.txt
+sha256sum --ignore-missing -c SHA256SUMS.txt
 ```
 
 ## How the glow works
@@ -131,10 +133,10 @@ Launch VLC with `vlc/run-unix.sh`, not from the normal application menu. The lau
 On Windows, run the new release installer to upgrade; it verifies the staged DLL, backs up the previous binary, and preserves existing script options. To download and verify the latest stable release automatically, run the included updater with the GitHub repository owner/name:
 
 ```powershell
-powershell -NoProfile -File .\Update.ps1 -Repository OWNER/cinema-glow -Player mpv
+powershell -NoProfile -File .\Update.ps1 -Repository gamal-sherif/cinema-glow -Player mpv
 ```
 
-Change `mpv` to `vlc` for VLC. It downloads and checks the release checksum, then extracts the archive; you explicitly launch the installer. Linux users can run `python3 installer/update-linux.py OWNER/cinema-glow` (Python 3.12+) to download, verify and extract the correct release, then rerun the installer. No background updater is installed.
+Change `mpv` to `vlc` for VLC. It downloads and checks the release checksum, then extracts the archive; you explicitly launch the installer. Linux users can run `python3 installer/update-linux.py gamal-sherif/cinema-glow` (Python 3.12+) to download, verify and extract the correct release, then rerun the installer. No background updater is installed.
 
 On Windows, run `Uninstall Cinema Glow.cmd` from the extracted package. On Linux, run `sh installer/install-mpv-unix.sh --uninstall` for mpv, or stop using the VLC launcher. Uninstall intentionally preserves shared player settings and backups to avoid overwriting unrelated changes. Optional manual cleanup:
 
