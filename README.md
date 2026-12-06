@@ -4,24 +4,21 @@
 
 [![Build, test and release](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml) · GPL-2.0-or-later · Windows + Linux
 
-Cinema Glow extends the colors at the edge of a video into the empty space around it, like ambient bias lighting. It works as a native plugin for **mpv** and **VLC**.
+**Turn empty video margins into ambient light.** Cinema Glow is a native plugin for **mpv** and **VLC** on Windows and Linux. It samples the edges of the video and blends those colors into the surrounding space as the scene changes.
 
-[**Download Cinema Glow**](../../releases/latest) · [Installation guide](#download-and-install)
+[**Download Cinema Glow**](../../releases/latest) · [Compatibility and setup](#download-and-install) · [Troubleshooting](#troubleshooting)
 
 ![Native playback demo showing ambient glow above and below the video](assets/preview.gif)
 
 *Cinema Glow in action, recorded during playback with the native plugin.*
 
-### Features
+**Try it after installing:** Play a widescreen (2.35:1) clip in a 16:9 window or in fullscreen on a 16:9 display. The glow appears in the space above and below the picture. A video that already fills the window has no margin to light.
 
-- Native mpv C plugin in Rust and VLC video filter in C/Rust.
-- Edge sampling, adaptive gradients and scene-cut handling.
-- Configurable brightness, spread and smoothing; offline installation.
-- No network requests during playback; no account or telemetry.
+Adjust brightness, spread and smoothing to taste. Playback is offline, with no account or telemetry.
 
 ## Download and install
 
-Pick a package for your player and platform, then follow the matching steps below. The [latest release](../../releases/latest) includes prebuilt plugins for Windows and Linux. There is no macOS package.
+Download the package for your player and platform, extract it, and follow the matching steps below. You don’t need build tools. macOS is not currently supported.
 
 | Player | Platform | Download | Supported version |
 | --- | --- | --- | --- |
@@ -153,9 +150,11 @@ On Windows, run `Uninstall Cinema Glow.cmd` from the extracted package. On Linux
 
 See [BUILDING.md](BUILDING.md) for Windows and Linux build instructions, GitHub Actions details, and the release process.
 
-## Development and validation
+## Testing and contributing
 
-See [BUILDING.md](BUILDING.md), [VERIFICATION.md](VERIFICATION.md), and the [1080p/4K benchmark procedure](benchmarks/README.md). Tagging a matching version starts CI and creates a **draft** GitHub release after builds/tests pass. Publish the draft only after real playback validation.
+The release workflow builds Windows x86/x64 and Linux x86-64/ARM64. See [what was verified for v0.3.0](VERIFICATION.md) and the [1080p/4K benchmark procedure](benchmarks/README.md).
+
+To report a playback issue, include your OS, player version, and whether it happens in a window or in fullscreen. See [open issues](../../issues) and the [contributing guide](CONTRIBUTING.md). Release maintainers can use the [publishing checklist](PUBLISH.md).
 
 ## ☕ Support the Project
 
