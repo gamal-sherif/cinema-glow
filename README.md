@@ -1,24 +1,37 @@
 # Cinema Glow
 
-**Give the black bars a glow.**
+**Give the black bars a glow.** Cinema Glow turns empty space around your video into soft ambient light that follows the scene. No LED strips, extra hardware, or separate app. Just a native plugin for **mpv** and **VLC**.
 
-Cinema Glow turns empty space around your video into soft ambient light that follows the scene. A native plugin for **mpv** and **VLC**, no extra hardware needed.
+[**Download the latest release**](../../releases/latest) · [Installation guide](INSTALL.md) · [Build from source](BUILDING.md)
 
-[**Download for Windows or Linux**](../../releases/latest) · [**Install guide**](INSTALL.md) · [Build from source](BUILDING.md)
-
-![Real Cinema Glow playback with ambient color above and below the picture](assets/preview.gif)
+![Cinema Glow adding ambient color to the margins above and below a video](assets/preview.gif)
 
 *Real playback recorded with the native plugin.*
 
+## What you get
+
+- **Color that follows the scene.** The plugin samples the edges of the video and blends those colors into the surrounding margins. Smoothing keeps the glow steady between cuts.
+- **A glow you can tune.** Adjust brightness, spread, and smoothing in the [mpv settings](mpv/README.md) or [VLC settings](vlc/README.md).
+- **Offline playback.** No account, telemetry, or network requests during playback.
+
 ## Download and install
 
-| Platform | Packages |
-| --- | --- |
-| Windows x86/x64 | mpv with C plugin support · VLC **3.0.23 only** |
-| Linux x86-64 / ARM64 | mpv and VLC 3.0.x; ARM64 playback not yet verified |
+| Platform | Download | Notes |
+| --- | --- | --- |
+| Windows x86 / x64 | [mpv](../../releases/latest/download/cinema-glow-mpv-windows.zip) · [VLC](../../releases/latest/download/cinema-glow-vlc-windows.zip) | mpv needs C plugin support. VLC requires **3.0.23 exactly**. |
+| Linux x86-64 | [mpv + VLC](../../releases/latest/download/cinema-glow-linux-x86_64.tar.gz) | Use mpv with C plugin support or a matching VLC 3.0.x build. |
+| Linux ARM64 | [mpv + VLC](../../releases/latest/download/cinema-glow-linux-aarch64.tar.gz) | Built in CI; desktop playback not yet verified. |
 
-**Try it:** Play a widescreen clip on a 16:9 display. The effect fills empty player margins, not black bars baked into the video.
+On **Windows**, extract the ZIP and run **Install Cinema Glow.cmd**. On **Linux**, see the [player-specific steps](INSTALL.md#linux-x86-64) to install for mpv or use the VLC launcher. There is no macOS package.
 
-Offline. No account or telemetry. [GPL-2.0-or-later](LICENSE).
+**Try it:** Play a widescreen clip on a 16:9 display. If the video fills your window or the black bars are baked into the file, there’s no empty space for the glow to fill. See [troubleshooting](INSTALL.md#troubleshooting) if you don’t see it.
 
-[Setup & troubleshooting](INSTALL.md#troubleshooting) · [Release testing](VERIFICATION.md) · [Buy me a coffee](https://buymeacoffee.com/gamalsherii)
+## Support Cinema Glow
+
+Cinema Glow is free and open source. If it makes movie night a little better, you can support development by buying me a coffee. Thanks for trying it!
+
+[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/gamalsherii)
+
+## Project links
+
+[Release testing](VERIFICATION.md) · [Contributing](CONTRIBUTING.md) · [GPL-2.0-or-later license](LICENSE)
