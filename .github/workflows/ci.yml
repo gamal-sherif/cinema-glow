@@ -121,7 +121,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'mpv build failed' }
           Copy-Item "mpv/rust/target/${{ matrix.cpu }}-pc-windows-msvc/release/cinema_glow.dll" $out
           $llvm = 'C:\Program Files\LLVM\bin'
-          ./vlc/Build.ps1 -Architecture ${{ matrix.arch }} -VlcHeaders "$env:RUNNER_TEMP/vlc-3.0.23/include" -MingwHeaders 'C:\msys64\${{ matrix.mingw }}\include' -LlvmBin $llvm -OutputDirectory $out
+          $mingw = "C:\msys64\${{ matrix.mingw }}\include"
+          if (-not (Test-Path (Join-Path $mingw 'stdlib.h'))) {
+            $found = Get-ChildItem "C:\msys64\${{ matrix.mingw }}" -Recurse -Filter 'stdlib.h' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $found) { throw "mingw stdlib.h not found for ${{ matrix.mingw }}" }
+            $mingw = $found.DirectoryName
+          }
+          Write-Host "Using mingw headers: $mingw"
+          ./vlc/Build.ps1 -Architecture ${{ matrix.arch }} -VlcHeaders "$env:RUNNER_TEMP/vlc-3.0.23/include" -MingwHeaders $mingw -LlvmBin $llvm -OutputDirectory $out
           $mpv = & "$llvm/llvm-readobj.exe" --coff-exports "$out/cinema_glow.dll" | Out-String
           if ($LASTEXITCODE -or $mpv -notmatch 'mpv_open_cplugin') { throw 'Missing mpv entry point' }
           $vlc = & "$llvm/llvm-readobj.exe" --coff-exports "$out/libcinema_glow_plugin.dll" | Out-String
