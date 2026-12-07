@@ -4,9 +4,13 @@
 
 [**Download the latest release**](../../releases/latest) · [Installation guide](INSTALL.md) · [Build from source](BUILDING.md)
 
-![Cinema Glow comparison: the same scene with Glow Off, then Glow On](assets/Cinema-Glow-Comparison.gif)
+### Glow Off
 
-*Same scene, Glow Off → Glow On. The off view masks only the margins; the on view shows the original native-plugin recording.*
+![Glow Off: the scene with black upper and lower margins](assets/Cinema-Glow-Off.gif)
+
+### Glow On
+
+![Glow On: the original Cinema Glow playback recording](assets/preview.gif)
 
 ## What you get
 
