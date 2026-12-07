@@ -4,9 +4,9 @@
 
 [**Download the latest release**](../../releases/latest) · [Installation guide](INSTALL.md) · [Build from source](BUILDING.md)
 
-![Cinema Glow adding ambient color to the margins above and below a video](assets/preview.gif)
+![Cinema Glow comparison: the same scene with Glow Off, then Glow On](assets/Cinema-Glow-Comparison.gif)
 
-*Real playback recorded with the native plugin.*
+*Same scene, Glow Off → Glow On. The off view masks only the margins; the on view shows the original native-plugin recording.*
 
 ## What you get
 
