@@ -1,8 +1,14 @@
-# Release verification: v0.3.0
+# Release verification
+
+## v0.4.0
+
+The [v0.4.0 release workflow](https://github.com/gamal-sherif/cinema-glow/actions/runs/48971461067) passed on Windows x86/x64 and Linux x86-64/ARM64, with rendering tests, packaging tests and native export checks. The [published release](../../releases/tag/v0.4.0) includes the Windows and Linux packages and a SHA-256 manifest; the downloaded assets matched the manifest. Build success does not establish desktop playback compatibility, so the manual gates below still need to be documented for this release.
+
+## v0.3.0
 
 The [v0.3.0 release workflow](https://github.com/gamal-sherif/cinema-glow/actions/runs/47697319975) passed on Windows x86/x64 and Linux x86-64/ARM64. The [published release](../../releases/tag/v0.3.0) includes the Windows and Linux packages and a SHA-256 manifest. Build success does not establish desktop playback compatibility.
 
-## Local release-candidate checks
+### Local release-candidate checks
 
 - Inspected source and removed active unsupported platform build paths, workflows and documentation.
 - All shell scripts pass `sh -n`.
@@ -11,7 +17,7 @@ The [v0.3.0 release workflow](https://github.com/gamal-sherif/cinema-glow/action
 - YAML workflow parses; source package contains no prebuilt release archives or private Git metadata.
 - The [README demo](README.md) is a recording of native plugin playback, not a substitute for the wider checks below.
 
-## Manual verification still to document
+### Manual verification still to document for v0.3.0
 
 The release does not yet document clean-system install, update and uninstall results, desktop playback across the advertised platforms, or CPU/RAM/GPU benchmarks. Windows VLC requires version 3.0.23 with software decoding.
 
