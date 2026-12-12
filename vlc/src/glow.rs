@@ -127,7 +127,7 @@ pub unsafe extern "C" fn cinema_glow_plane_visual(
                 *color = if initialized == 0 {
                     latest
                 } else if difference.abs() >= 36.0 {
-                    *color + difference * (options.cut_smoothing.min(100) as f32 / 100.0).min(0.65)
+                    *color + difference * (options.cut_smoothing.min(100) as f32 / 100.0)
                 } else {
                     *color + difference * smoothing
                 };
@@ -222,7 +222,7 @@ pub unsafe extern "C" fn cinema_glow_plane_visual(
         }
         if feather == 0 || brightness == 0.0 { continue; }
 
-        let span = (4 * feather).min(pad);
+        let span = (2 * feather).min(pad);
         for distance in 0..span {
             let progress = distance as f32 / span as f32;
             let weight = (256.0 * falloff(progress)) as i32;

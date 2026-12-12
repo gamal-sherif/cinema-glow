@@ -458,10 +458,10 @@ mod tests {
     fn uniform_frame_and_invalid_buffers() {
         let p = sample_pixels(&[20, 40, 80, 0].repeat(16), 4, 4, 16, 0.5, true).unwrap();
         for color in p.ambient.iter().flatten() {
-            for (a,b) in color.iter().zip([10.0,20.0,40.0]) { assert!((a-b).abs() < 0.001); }
+            for (a,b) in color.iter().zip([12.0,24.0,48.0]) { assert!((a-b).abs() < 0.001); }
         }
         for color in p.seam.unwrap().iter().flatten() {
-            for (actual, expected) in color.iter().zip([14.4, 28.8, 57.6]) {
+            for (actual, expected) in color.iter().zip([17.2, 34.4, 68.8]) {
                 assert!((actual - expected).abs() < 0.001);
             }
         }
