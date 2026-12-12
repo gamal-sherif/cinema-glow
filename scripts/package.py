@@ -33,12 +33,18 @@ def package(binaries, output):
         base=pathlib.Path(temp)
         for player,dll in [('mpv','cinema_glow.dll'),('vlc','libcinema_glow_plugin.dll')]:
             folder=base/f'cinema-glow-{player}-windows'; common(folder)
-            (folder/'README.md').write_text(f'# Cinema Glow for {player} on Windows\n\nClose the player and run Install Cinema Glow.cmd. Re-run with a newer package to update. Run Uninstall Cinema Glow.cmd to remove the plugin; shared settings are preserved. For VLC, use exactly VLC 3.0.23 and software decoding. For mpv, use a recent build with C plugin support and gpu-next. For updates, run Update.ps1 with -Repository OWNER/REPO -Player {player}. See the source repository for settings and optional cleanup.\n')
+            requirement = ('The system installer requires VLC 3.0.23.' if player == 'vlc'
+                           else 'Use a recent mpv build with C plugin support and gpu-next.')
+            (folder/'README.md').write_text(f'# Cinema Glow for {player} on Windows\n\nClose the player and run Install Cinema Glow.cmd. Re-run with a newer package to update. Run Uninstall Cinema Glow.cmd to remove the plugin; shared settings are preserved. {requirement} For updates, run Update.ps1 with -Repository OWNER/REPO -Player {player}. See the source repository for settings and optional cleanup.\n')
             for name in ('Install.ps1','Update.ps1'):
                 copy(ROOT/'installer'/name,folder/name)
             for verb in ('Install','Uninstall'):
                 copy(ROOT/'installer'/f'{verb}-{player}.cmd',folder/f'{verb} Cinema Glow.cmd')
             if player=='mpv': copy(ROOT/'mpv/script-opts/cinema-glow.conf',folder/'cinema-glow.conf')
+            if player=='vlc':
+                copy(ROOT/'installer/Run-vlc.cmd',folder/'Run Cinema Glow.cmd')
+                with (folder/'README.md').open('a') as readme:
+                    readme.write('\nRun Cinema Glow.cmd launches a separate VLC session with the packaged plugin and requires no administrator access. The launcher targets the VLC 3.0 plugin interface and checks module discovery before opening VLC.\n')
             for arch,machine in [('x86',0x14c),('x64',0x8664)]:
                 src=binaries/f'windows-{arch}'/dll
                 if pe_machine(src)!=machine: raise ValueError(f'Wrong architecture: {src}')

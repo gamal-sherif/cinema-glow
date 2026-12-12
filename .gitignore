@@ -11,3 +11,11 @@
 
 __pycache__/
 /benchmarks/results/
+
+# Local player headers and manually downloaded source archives
+/vlc-3.0.23/
+/vlc-source.tar.xz
+
+# Local builds created outside the standard build directories
+/mpv-build-updated/
+/updated-plugin/

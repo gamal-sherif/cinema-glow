@@ -34,6 +34,19 @@ border-background=color
 
 Build only with `sh mpv/rust/build-unix.sh`. It produces `mpv/rust/build/cinema_glow.so`. To install an existing binary, pass `--plugin /path/to/cinema_glow.so` to the installer. Do not mix plugin and player architectures.
 
+## Customize the glow
+
+Edit `script-opts/cinema-glow.conf` in the mpv configuration directory and restart mpv. Adjust `brightness` for color intensity and `spread` for how much glow reaches the outside of the fullscreen bars.
+
+Set `preset=subtle`, `preset=balanced`, or `preset=vivid` to select a starting appearance. Explicit brightness, spread, and edge feather values override the preset regardless of their position in the file.
+
+Set `mode=blurred` to mix a blurred extension of the video into the glow. Set `adaptive_brightness=yes` to make the glow respond gradually to scene brightness. Both default to off. Use `saturation=1.0` for the original color intensity or a value from 0 to 2. Set `warmth` from -1 to 1, with 0 neutral, negative values cooler, and positive values warmer. The existing `transition` and `cut_transition` options control transition times in seconds.
+
+`edge_feather=2` softens the join on both sides of the video edge. It sets the inward width as a percentage of the picture dimension across the bar, capped by the size of the bar. Use a whole number from `0` to `4`. Set it to `0` for the original glow.
+
+Set `detect_black_bars=yes` to fill stable black bars encoded in the picture, including when mpv has no outer margins. Detection supports a pair of bars on opposite edges at a time. Leave the setting at `no` to use only the margins mpv provides.
+
+## Uninstall
 
 To uninstall, remove `scripts/cinema_glow.so` from the selected configuration directory. Remove the optional script options only if you no longer want them. Also remove `vo=gpu-next` and `border-background=color` from `mpv.conf` if you added them only for Cinema Glow.
 

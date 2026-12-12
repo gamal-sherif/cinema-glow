@@ -4,7 +4,7 @@ mod mpv;
 use std::ffi::c_void;
 use std::time::{Duration, Instant};
 
-use glow::{Geometry, Palette, Settings};
+use glow::{Detector, Geometry, Palette, Settings};
 use mpv::Mpv;
 
 const OVERLAY: &str = "0";
@@ -15,6 +15,7 @@ const COMMAND_REPLY: i32 = 5;
 const END_FILE: i32 = 7;
 const CAPTURE_REQUEST: u64 = 10;
 const FILE_LOADED: i32 = 8;
+const SEEK: i32 = 20;
 const PLAYBACK_RESTART: i32 = 21;
 const PROPERTY_CHANGE: i32 = 22;
 
@@ -27,6 +28,10 @@ struct Transition {
 struct Glow {
     settings: Settings,
     geometry: Option<Geometry>,
+    detector: Detector,
+    embedded: Option<(usize, bool, usize)>,
+    clock_start: Instant,
+    adaptive: Option<(f32, i64)>,
     colors: Option<Palette>,
     target: Option<Palette>,
     transition: Option<Transition>,
@@ -43,15 +48,23 @@ impl Glow {
         self.colors = None;
         self.target = None;
         self.transition = None;
+        self.adaptive = None;
     }
 
     fn draw(&mut self, mpv: &Mpv) {
-        if let (Some(geometry), Some(colors)) = (self.geometry, self.colors.as_ref()) {
-            let ass = glow::render(geometry, colors, mpv.flag("fullscreen", false), self.settings.spread);
+        let geometry = self.geometry.map(|geometry| match self.embedded {
+            Some((size, vertical, depth)) => geometry.with_embedded_bars(size, vertical, depth),
+            None => geometry,
+        });
+        if let (Some(geometry), Some(colors)) = (geometry.filter(|g| g.has_margins()), self.colors.as_ref()) {
+            let ass = glow::render(geometry, colors, mpv.flag("fullscreen", false), &self.settings);
             self.visible = mpv.command(&[
                 "osd-overlay", OVERLAY, "ass-events", &ass,
                 &geometry.width.to_string(), &geometry.height.to_string(), "1",
             ]).is_some();
+        } else if self.visible {
+            mpv.command(&["osd-overlay", OVERLAY, "none", ""]);
+            self.visible = false;
         }
     }
 
@@ -73,7 +86,14 @@ impl Glow {
         if self.settings.benchmark && self.timings.len() < 1000 {
             self.timings.push(started.elapsed().as_secs_f64() * 1000.0);
         }
-        let Some(next) = glow::sample(frame, self.settings.brightness) else { return };
+        let before = self.embedded;
+        let now = self.clock_start.elapsed().as_micros().min(i64::MAX as u128) as i64;
+        let Some((mut next, embedded)) = glow::sample(frame, &self.settings, &mut self.detector, now) else { return };
+        self.embedded = embedded;
+        if before != embedded {
+            self.clear(mpv);
+        }
+        glow::adapt_brightness(&mut next, &mut self.adaptive, now, &self.settings);
         let difference = self.target.as_ref().map_or(f32::INFINITY, |current| glow::difference(current, &next));
         if difference < 2.0 { return; }
 
@@ -107,6 +127,7 @@ fn run(mpv: Mpv) {
     let mut glow = Glow {
         settings: config.as_deref().map(Settings::read).unwrap_or_default(),
         geometry: None, colors: None, target: None, transition: None,
+        detector: Detector::default(), embedded: None, clock_start: Instant::now(), adaptive: None,
         visible: false, timings: Vec::new(),
     };
     if glow.settings.benchmark {
@@ -133,7 +154,14 @@ fn run(mpv: Mpv) {
         match event.id() {
             SHUTDOWN => { glow.clear(&mpv); glow.report(); break; }
             FILE_LOADED => { loaded = true; dirty = true; }
-            END_FILE => { loaded = false; generation += 1; glow.clear(&mpv); glow.report(); }
+            END_FILE => {
+                loaded = false; generation += 1; glow.clear(&mpv); glow.report();
+                glow.detector = Detector::default(); glow.embedded = None;
+            }
+            SEEK => {
+                dirty = true; generation += 1;
+                glow.detector = Detector::default(); glow.embedded = None; glow.clear(&mpv);
+            }
             PLAYBACK_RESTART => { dirty = true; generation += 1; }
             COMMAND_REPLY if property == CAPTURE_REQUEST => {
                 if let Some((started, ticket)) = pending.take() {
@@ -155,13 +183,17 @@ fn run(mpv: Mpv) {
                     }
                 }
                 2 => glow.draw(&mpv),
-                4 => { generation += 1; glow.clear(&mpv); dirty = true; }
+                4 => {
+                    generation += 1; glow.clear(&mpv); dirty = true;
+                    glow.detector = Detector::default(); glow.embedded = None;
+                }
                 _ => {}
             },
             _ => {}
         }
 
-        let active = loaded && glow.geometry.is_some() && glow.settings.brightness > 0.0
+        let active = loaded && glow.geometry.is_some_and(|g| g.has_margins() || glow.settings.detect_black_bars)
+            && glow.settings.brightness > 0.0
             && !mpv.flag("idle-active", true) && mpv.integer("vid").unwrap_or(0) > 0;
         if !active {
             glow.clear(&mpv);

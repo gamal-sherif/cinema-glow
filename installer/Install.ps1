@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('mpv','vlc')][string]$Player,
     [string]$Executable,
+    [switch]$Portable,
+    [string]$Media,
     [switch]$PluginOnly,
     [switch]$Uninstall
 )
@@ -88,8 +90,87 @@ function Save-Settings([string]$Path) {
     }
 }
 
+function Start-PortableVlc([string]$Exe, [string]$Source) {
+    $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe)
+    if ($version.FileMajorPart -ne 3 -or $version.FileMinorPart -ne 0) {
+        throw "This package targets the VLC 3.0 plugin interface. Selected VLC: $($version.FileVersion)."
+    }
+    $playerDirectory = Split-Path -Parent $Exe
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+    $stage = Join-Path $tempRoot ('cinema-glow-vlc-' + [guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($stage) | Out-Null
+    try {
+        Copy-Item -LiteralPath $Exe -Destination $stage
+        Get-ChildItem -LiteralPath $playerDirectory -Filter '*.dll' -File |
+            Copy-Item -Destination $stage
+        foreach ($directory in 'plugins', 'locale', 'lua', 'skins') {
+            $path = Join-Path $playerDirectory $directory
+            if (Test-Path -LiteralPath $path -PathType Container) {
+                Copy-Item -LiteralPath $path -Destination $stage -Recurse
+            }
+        }
+        $filters = Join-Path $stage 'plugins\video_filter'
+        [IO.Directory]::CreateDirectory($filters) | Out-Null
+        Copy-Item -LiteralPath $Source -Destination $filters -Force
+        # VLC stores preferences beside its executable when this directory exists.
+        [IO.Directory]::CreateDirectory((Join-Path $stage 'portable')) | Out-Null
+        Invoke-PortableVlc (Join-Path $stage 'vlc.exe') $stage
+    } finally {
+        $resolved = (Get-Item -LiteralPath $stage).FullName
+        if ([IO.Path]::GetDirectoryName($resolved) -ieq $tempRoot -and
+            [IO.Path]::GetFileName($resolved) -match '^cinema-glow-vlc-[0-9a-f]{32}$') {
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
+    }
+}
+
+function Invoke-PortableVlc([string]$Exe, [string]$Stage) {
+    $info = [Diagnostics.ProcessStartInfo]::new($Exe)
+    $info.UseShellExecute = $false
+    $info.WorkingDirectory = $Stage
+    $info.EnvironmentVariables.Remove('VLC_PLUGIN_PATH')
+    # VLC uses this environment marker to keep --list on the redirected streams.
+    $info.EnvironmentVariables['PWD'] = $Stage
+    $options = '--ignore-config --no-one-instance --no-one-instance-when-started-from-file --no-plugins-cache'
+    $info.Arguments = "$options -I dummy --list"
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $probe = [Diagnostics.Process]::Start($info)
+    try {
+        $listing = $probe.StandardOutput.ReadToEndAsync()
+        $diagnostics = $probe.StandardError.ReadToEndAsync()
+        if (!$probe.WaitForExit(15000)) {
+            $probe.Kill()
+            throw 'VLC did not finish checking the plugin within 15 seconds.'
+        }
+        if ($probe.ExitCode -ne 0 -or $listing.GetAwaiter().GetResult() -notmatch '(?m)^\s*cinema_glow_embedded\s+') {
+            $detail = $diagnostics.GetAwaiter().GetResult().Trim()
+            throw "VLC could not discover the Cinema Glow module for this architecture and release. $detail"
+        }
+    } finally { $probe.Dispose() }
+    $info.Arguments = "$options --no-media-library --no-crashdump --avcodec-hw=none --video-filter=cinema-glow-portable"
+    if ($Media) {
+        $file = Get-Item -LiteralPath $Media
+        if ($file.PSIsContainer) { throw 'Select a video file.' }
+        $info.Arguments += ' "' + $file.FullName + '"'
+    }
+    $info.CreateNoWindow = $false
+    $info.RedirectStandardOutput = $false
+    $info.RedirectStandardError = $false
+    $session = [Diagnostics.Process]::Start($info)
+    try { $session.WaitForExit() } finally { $session.Dispose() }
+}
+
+if ($Portable -and ($Player -ne 'vlc' -or $PluginOnly -or $Uninstall)) {
+    throw 'Portable mode applies to VLC playback.'
+}
+if ($Executable -and ([IO.Path]::GetFileName($Executable) -ine "$Player.exe" -or
+    !(Test-Path -LiteralPath $Executable -PathType Leaf))) {
+    throw "Player executable not found: $Executable"
+}
 $exe = Find-Player
-if (Get-Process -Name $Player -ErrorAction SilentlyContinue) { throw "Close $Player and run the installer again." }
+if (!$Portable -and (Get-Process -Name $Player -ErrorAction SilentlyContinue)) { throw "Close $Player and run the installer again." }
 $arch = Get-Architecture $exe
 $playerFolder = Split-Path -Parent $exe
 $dll = if ($Player -eq 'mpv') { 'cinema_glow.dll' } else { 'libcinema_glow_plugin.dll' }
@@ -129,8 +210,31 @@ if ($Uninstall) {
     exit 0
 }
 $source = Join-Path $PSScriptRoot "payload\$arch\$dll"
-if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing $arch plugin. Extract the whole release ZIP first." }
+if (!(Test-Path -LiteralPath $source -PathType Leaf) -and $Player -eq 'vlc') {
+    $repositoryRoot = Split-Path -Parent $PSScriptRoot
+    $sourceBuild = Join-Path $repositoryRoot "vlc\build\$arch\$dll"
+    if ($Portable -and $arch -eq 'x86') {
+        $alternateBuild = Join-Path $repositoryRoot "updated-plugin\$dll"
+        if ((Test-Path -LiteralPath $alternateBuild -PathType Leaf) -and
+            (!(Test-Path -LiteralPath $sourceBuild -PathType Leaf) -or
+                (Get-Item -LiteralPath $alternateBuild).LastWriteTimeUtc -gt
+                (Get-Item -LiteralPath $sourceBuild).LastWriteTimeUtc)) {
+            $sourceBuild = $alternateBuild
+        }
+    }
+    if (Test-Path -LiteralPath $sourceBuild -PathType Leaf) {
+        $source = $sourceBuild
+    }
+}
+if (!(Test-Path -LiteralPath $source -PathType Leaf)) {
+    throw "Missing $arch plugin. In a source checkout, build it with vlc\Build.ps1 -Architecture $arch and the required VLC 3.0.23 headers and toolchain. For a release, extract the complete Windows ZIP and run its launcher."
+}
 if ((Get-Architecture $source) -ne $arch) { throw 'The plugin architecture does not match the player.' }
+
+if ($Portable) {
+    Start-PortableVlc $exe $source
+    exit 0
+}
 
 if ($Player -eq 'vlc') {
     $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)

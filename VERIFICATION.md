@@ -20,7 +20,7 @@ The release does not yet document clean-system install, update and uninstall res
 | Gate | Acceptance criteria |
 |---|---|
 | CI matrix | Windows x86/x64 and Linux x64/ARM64 all build; rendering tests and packaging tests pass; expected native exports and architecture verified. |
-| mpv playback | A 2.35:1 video on 16:9 shows only margin glow; no glow with matching aspect ratio; resize, pause, seek, fullscreen, playlist, and close do not leave stale overlays or crash. |
+| mpv playback | A 2.35:1 video on 16:9 shows glow with a soft video edge. Check subtitles spanning the seam with `gpu-next`. Confirm a matching aspect ratio has no glow and resize, pause, seek, fullscreen, playlist, and close leave no stale overlays. |
 | VLC playback | Plugin discovers and loads; no crash on supported 8-bit formats; center pixels unchanged; horizontal/vertical bands, scene changes, custom settings and aspect override work. |
 | Install/update | Clean and portable Windows players; reject wrong architectures and unsupported VLC version; upgrades preserve unrelated preferences and backup existing plugin. Verify both Linux architectures. |
 | Uninstall | Remove plugin and its VLC filter entry only; preserve unrelated filters, shared settings and backups. |

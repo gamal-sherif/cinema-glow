@@ -15,7 +15,7 @@
 ## What you get
 
 - **Color that follows the scene.** The plugin samples the edges of the video and blends those colors into the surrounding margins. Smoothing keeps the glow steady between cuts.
-- **A glow you can tune.** Adjust brightness, spread, and smoothing in the [mpv settings](mpv/README.md) or [VLC settings](vlc/README.md).
+- **A glow you can tune.** Adjust brightness, spread, edge feather, and smoothing in the [mpv settings](mpv/README.md#customize-the-glow) or [VLC settings](vlc/README.md#customize-the-glow).
 - **Offline playback.** No account, telemetry, or network requests during playback.
 
 ## Download and install
@@ -28,7 +28,7 @@
 
 On **Windows**, extract the ZIP and run **Install Cinema Glow.cmd**. On **Linux**, see the [player-specific steps](INSTALL.md#linux-x86-64) to install for mpv or use the VLC launcher. There is no macOS package.
 
-**Try it:** Play a widescreen clip on a 16:9 display. If the video fills your window or the black bars are baked into the file, there’s no empty space for the glow to fill. See [troubleshooting](INSTALL.md#troubleshooting) if you don’t see it.
+**Try it:** Play a widescreen clip on a 16:9 display. If the bars are encoded in the file, enable black bar detection in the [mpv settings](mpv/README.md#customize-the-glow) or [VLC settings](vlc/README.md#customize-the-glow).
 
 ## Support Cinema Glow
 

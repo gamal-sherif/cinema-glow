@@ -1,14 +1,18 @@
 # Cinema Glow for VLC
 
-Download the [latest release](../../../releases/latest). Windows users need the VLC 3.0.23 ZIP; Linux x86-64 users can use the same Linux archive as the mpv plugin.
+Download the [latest release](../../../releases/latest). Use the VLC ZIP on Windows or the shared Cinema Glow archive on Linux.
 
 ## Windows
 
-The offline package supports 32-bit and 64-bit **VLC 3.0.23**. Close VLC, extract the ZIP, and run `Install Cinema Glow.cmd`. Accept the administrator prompt to copy the filter into VLC's plugin directory. The installer then enables Cinema Glow in your VLC settings. Open VLC normally.
+For a separate session, extract the package and run **Run Cinema Glow.cmd**. You can also drop a video onto the launcher. It selects an x86 or x64 plugin based on the VLC executable, checks module discovery against a temporary VLC copy, and stores that session's preferences in the temporary folder. The portable launcher targets the VLC 3.0 plugin interface. Playback compatibility across additional VLC 3.0 releases still needs verification.
+
+To select a portable VLC executable explicitly, run `.\Install.ps1 -Player vlc -Portable -Executable 'C:\Apps\VLC\vlc.exe'` from the extracted package.
+
+For a system installation on 32-bit or 64-bit **VLC 3.0.23**, close VLC, extract the ZIP, and run `Install Cinema Glow.cmd`. Accept the administrator prompt to copy the filter into VLC's plugin directory. The installer then enables Cinema Glow in your VLC settings. Open VLC normally.
 
 Check **Help → About** first. The installer rejects other VLC versions because the plugin is built for the 3.0.23 plugin interface.
 
-The filter uses CPU-accessible 8-bit 4:2:0 frames. The installer selects software decoding and preserves unrelated filters. Open VLC on the primary display to match the canvas aspect ratio. Videos with a matching aspect ratio leave no space for glow. Encoded black bars stay part of the video.
+The filter uses CPU-accessible 8-bit 4:2:0 frames. The installer selects software decoding and preserves unrelated filters. Open VLC on the primary display to match the canvas aspect ratio. Use optional bar detection if the video fills the canvas and contains encoded black bars.
 
 To rebuild on Windows, use Rust's Windows GNU target for the architecture, LLVM with Clang and LLD, the VLC 3.0.23 source headers, and MinGW-w64 headers already on disk:
 
@@ -35,12 +39,20 @@ The previous Linux archive was smoke-tested with VLC 3.0.24. Other VLC 3.0.x ver
 
 ## Customize the glow
 
-Set environment variables before launching a **new** VLC process. All numeric settings use whole numbers 0–100; invalid settings fall back to defaults.
+Set environment variables before launching a **new** VLC process. Use whole numbers within each setting's range. Invalid settings fall back to defaults.
 
 | Variable | Default | Effect |
 |---|---:|---|
 | `CINEMA_GLOW_VLC_BRIGHTNESS` | 60 | 0 is neutral; 100 is maximum edge intensity |
+| `CINEMA_GLOW_VLC_PRESET` | balanced | Choose subtle, balanced, or vivid. Explicit brightness, spread, and feather settings override the preset. |
+| `CINEMA_GLOW_VLC_MODE` | glow | Set to blurred to mix an extension of the picture with the glow. |
+| `CINEMA_GLOW_VLC_ADAPTIVE_BRIGHTNESS` | 0 | Set to 1 to adjust glow brightness gradually with the scene. |
+| `CINEMA_GLOW_VLC_SATURATION` | 100 | Color intensity from 0 to 200, with 100 neutral. |
+| `CINEMA_GLOW_VLC_WARMTH` | 100 | Color temperature from 0 to 200, with 100 neutral and higher values warmer. |
+| `CINEMA_GLOW_VLC_CUT_TRANSITION` | 0 | Scene-cut transition duration in milliseconds from 0 to 2000. Zero updates immediately. |
 | `CINEMA_GLOW_VLC_SPREAD` | 22 | 0 fades to neutral; 100 keeps constant brightness across each band |
+| `CINEMA_GLOW_VLC_EDGE_FEATHER` | 2 | Blends across the video edge. Use 0–4% of the picture dimension across the bar, capped by the bar size. Use 0 for the original glow. |
+| `CINEMA_GLOW_VLC_DETECT_BLACK_BARS` | 0 | Set to 1 to fill paired black bars encoded in the video. |
 | `CINEMA_GLOW_VLC_SMOOTHING` | 82 | 0 holds the palette until a large change; 100 updates immediately |
 | `CINEMA_GLOW_VLC_ASPECT` | Display (Windows), 16:9 (Linux) | Override canvas ratio, e.g. 16:10 |
 
@@ -54,7 +66,7 @@ $env:CINEMA_GLOW_VLC_SPREAD = '35'
 & 'C:\Program Files\VideoLAN\VLC\vlc.exe' 'C:\Videos\movie.mp4'
 ```
 
-The Windows binary remains restricted to VLC 3.0.23 for ABI compatibility; do not bypass the installer version check. Software decoding is still required for CPU-accessible 8-bit frames. The user-facing settings are environment variables, not a VLC settings panel.
+The Windows system installer checks for VLC 3.0.23. The portable launcher checks module discovery on VLC 3.0. Both modes use software decoding for access to 8-bit frames. Set the environment variables before opening VLC.
 
 To uninstall on Windows, delete `plugins\video_filter\libcinema_glow_plugin.dll` from the VLC installation folder. In `%APPDATA%\vlc\vlcrc`, remove `cinema-glow` from `video-filter` and change `avcodec-hw` back if you no longer need software decoding.
 

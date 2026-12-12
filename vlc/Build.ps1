@@ -34,7 +34,7 @@ try {
     # These symbols are the VLC 3.0.23 filter ABI imports used by the adapter.
     $dlls = @{
         libvlccore = @('picture_CopyProperties','picture_Release','vlc_Log')
-        msvcrt = @('abort','calloc','free','getenv','memcmp','memcpy','memset')
+        msvcrt = @('abort','calloc','free','getenv','memcmp','memcpy','memset','strcmp')
         user32 = @($screen)
     }
     foreach ($name in $dlls.Keys) {

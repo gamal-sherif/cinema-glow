@@ -28,6 +28,8 @@ The installer backs up your existing configuration and enables `vo=gpu-next` and
 
 ### Windows: VLC
 
+For an administrator-free session, run `Run Cinema Glow.cmd` from the extracted package or drop a video onto it. It uses a temporary copy of VLC and checks module discovery before starting playback. The launcher targets VLC 3.0. The steps below install the plugin into VLC itself.
+
 1. Check **Help → About** in VLC. This package supports **VLC 3.0.23** only.
 2. Close VLC.
 3. Download `cinema-glow-vlc-windows.zip` and extract the whole archive.
@@ -84,7 +86,7 @@ sha256sum --ignore-missing -c SHA256SUMS.txt
 
 ## How the glow works
 
-The plugin samples the video frame, reduces it to a small color grid, smooths it, and draws the result into the unused space around the video. The effect only appears when the player window or display has a different aspect ratio from the video. Black bars that are encoded into the video file are part of the picture and do not create extra glow space.
+The plugin samples the video frame, smooths a small grid of colors, and draws the result into the unused space around the picture. By default it fills the margins created by the player. To fill black bars encoded into the video, set `detect_black_bars=yes` for mpv or `CINEMA_GLOW_VLC_DETECT_BLACK_BARS=1` for VLC.
 
 - mpv draws into its existing window margins.
 - VLC pads a canvas to the primary display on Windows and uses a 16:9 canvas on Linux. Set `CINEMA_GLOW_VLC_ASPECT=16:10` for a 16:10 display.
